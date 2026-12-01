@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+from fractions import Fraction
 from pathlib import Path
 
 from src.assembler import OPCODES, SPECS
@@ -52,7 +53,7 @@ class Machine:
             raise ValueError(f"Invalid memory address: {address}")
 
     def execute(self, fields):
-        """Execute a decoded basic memory instruction."""
+        """Execute a decoded memory or division instruction."""
         opcode, b, c = fields
         if opcode == LOAD:
             self.registers[c] = b
@@ -60,6 +61,8 @@ class Machine:
             self.registers[c] = self.read(b)
         elif opcode == WRITE:
             self.write(self.registers[c], self.registers[b])
+        elif opcode == DIV:
+            self.registers[c] = Fraction(self.registers[c]) / self.read(b)
         else:
             raise ValueError(f"Unsupported operation: {opcode}")
 
@@ -80,7 +83,8 @@ class Machine:
             writer = csv.writer(file)
             writer.writerow(("address", "value"))
             for address in range(start, end + 1):
-                writer.writerow((address, self.read(address)))
+                value = self.read(address)
+                writer.writerow((address, value))
 
 
 def main():

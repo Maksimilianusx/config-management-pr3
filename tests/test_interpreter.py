@@ -45,3 +45,15 @@ class InterpreterTests(unittest.TestCase):
                          ((13, 1, 8), 2))
         with self.assertRaises(ValueError):
             decode_instruction(bytes.fromhex("AD"), 0)
+
+    def test_division(self):
+        from fractions import Fraction
+        machine = run_example("division.asm")
+        self.assertEqual(machine.read(200), 3)
+        self.assertEqual(machine.read(201), Fraction(5, 83))
+
+    def test_zero_division(self):
+        machine = Machine()
+        code = assemble(parse_program("LOAD 10, 0\nDIV 100, 0"))
+        with self.assertRaises(ZeroDivisionError):
+            machine.run(code)
