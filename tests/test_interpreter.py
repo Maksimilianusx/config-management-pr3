@@ -57,3 +57,18 @@ class InterpreterTests(unittest.TestCase):
         code = assemble(parse_program("LOAD 10, 0\nDIV 100, 0"))
         with self.assertRaises(ZeroDivisionError):
             machine.run(code)
+
+    def test_vectors(self):
+        from fractions import Fraction
+        vectors = [
+            [83, 166, 249, 332, 415, 498, 581, 664, 747, 830],
+            [0, 830, 83, 1660, 249, 4150, 332, 8300, 747, 83],
+            [1, 2, 3, 4, 5, 6, 7, 8, 82, 84],
+        ]
+        for number, values in enumerate(vectors, 1):
+            with self.subTest(number=number):
+                machine = run_example(f"vector{number}.asm")
+                self.assertEqual([machine.read(i) for i in range(100, 110)],
+                                 values)
+                self.assertEqual([machine.read(i) for i in range(200, 210)],
+                                 [Fraction(value, 83) for value in values])
