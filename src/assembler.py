@@ -32,8 +32,24 @@ def parse_program(source):
     return [parse_line(line) for line in lines if line]
 
 
+OPCODES = {spec[0]: spec[1:] for spec in SPECS.values()}
+
+
+def encode_instruction(fields):
+    """Pack instruction fields into little-endian bytes."""
+    a, b, c = fields
+    b_width, _, size = OPCODES[a]
+    word = a | (b << 6) | (c << (6 + b_width))
+    return word.to_bytes(size, "little")
+
+
+def assemble(program):
+    """Encode all intermediate instructions."""
+    return b"".join(map(encode_instruction, program))
+
+
 def main():
-    """Read source and print intermediate fields in test mode."""
+    """Assemble source and optionally print instruction bytes."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
@@ -41,9 +57,13 @@ def main():
     args = parser.parse_args()
     try:
         program = parse_program(args.source.read_text(encoding="utf-8-sig"))
+        binary = assemble(program)
+        args.output.write_bytes(binary)
+        print(f"Binary size: {len(binary)} bytes")
         if args.test:
-            for a, b, c in program:
-                print(f"A={a}, B={b}, C={c}")
+            for fields in program:
+                print(", ".join(f"0x{byte:02X}" for byte in
+                                encode_instruction(fields)))
     except (OSError, ValueError) as error:
         parser.error(str(error))
 

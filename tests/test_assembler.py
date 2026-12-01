@@ -2,7 +2,7 @@
 
 import unittest
 from pathlib import Path
-from src.assembler import parse_program
+from src.assembler import assemble, encode_instruction, parse_program
 
 ROOT = Path(__file__).resolve().parents[1]
 EXPECTED = [(45, 1006, 1), (47, 26, 7), (13, 1, 8), (58, 138, 24)]
@@ -22,3 +22,11 @@ class AssemblerTests(unittest.TestCase):
         for source in ("BAD 1, 2", "LOAD 1", "WRITE 32, 0", "READ -1, 0"):
             with self.subTest(source=source), self.assertRaises(ValueError):
                 parse_program(source)
+
+    def test_bytes(self):
+        expected = ["AD FB 80 00", "AF 06 00 38", "4D 40", "BA 22 00 C0"]
+        for fields, hex_string in zip(EXPECTED, expected):
+            self.assertEqual(
+                encode_instruction(fields), bytes.fromhex(hex_string)
+            )
+        self.assertEqual(len(assemble(EXPECTED)), 14)
